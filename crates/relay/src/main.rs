@@ -580,7 +580,10 @@ const SITUATION: &str = "You are answering a message from the owner of the books
     `journalctl --user -u`, each followed by one of konter-relay, konter-daily.timer or \
     konter-daily, and any options after that. Run each as a command of its own, without `;`, `&&` \
     or pipes: nothing else is allowed. \
-    Answer briefly, for a phone.";
+    Answer briefly, for a phone: what you changed, a line each, and what you need from the owner. \
+    Leave out what went as expected, such as the books building without new errors or the push \
+    going through, and totals or recaps of what's still open that weren't asked for. Say it only \
+    when something went wrong.";
 
 /// Claude's answer to a message, in the clone, continuing the conversation.
 fn answer(config: &Config, message: &str) -> Result<String, Unanswered> {
