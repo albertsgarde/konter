@@ -24,7 +24,7 @@ I use JJ for version control with a git backend, in both repos.
 You can and should create new revisions on top of the one I asked you to work on (by splitting, see below) and add descriptions to those, but never change existing commits other than the one I tell you to work on, unless that is very explicitly requested.
 The exception is a commit you just created.
 You can assume others don't touch it (because you won't touch their's), but only change it by squashing things from the current commit.
-_NEVER_ push anything to git, though you are welcome to fetch using `jj git fetch`.
+_NEVER_ push anything to git except the books' `auto` bookmark, and that only through `just pinned more auto-push` ([docs/server.md](docs/server.md)). You are welcome to fetch using `jj git fetch`.
 
 
 ### Other agents work here at the same time
