@@ -583,7 +583,11 @@ const SITUATION: &str = "You are answering a message from the owner of the books
     Answer briefly, for a phone: what you changed, a line each, and what you need from the owner. \
     Leave out what went as expected, such as the books building without new errors or the push \
     going through, and totals or recaps of what's still open that weren't asked for. Say it only \
-    when something went wrong.";
+    when something went wrong. \
+    Transactions marked later are set aside: don't mention them unless the owner asks about them, \
+    and leave them out of what's left to map. `konter gaps` counts them in its totals, so for how \
+    much is left use `konter unmatched`, which leaves them out: count its transactions and add up \
+    the amounts in its `#` lines.";
 
 /// Claude's answer to a message, in the clone, continuing the conversation.
 fn answer(config: &Config, message: &str) -> Result<String, Unanswered> {
