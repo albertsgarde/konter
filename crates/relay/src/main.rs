@@ -448,10 +448,23 @@ async fn work(client: &Client, config: &std::sync::Arc<Config>, job: Job) -> Res
 /// Hands a message from the owner to Claude, and posts what it answers.
 async fn reply(room: &Room, config: &std::sync::Arc<Config>, text: String) -> Result<()> {
     info!(chars = text.chars().count(), "A message from the owner.");
-    room.typing_notice(true).await?;
     let started = Instant::now();
     let (worker, span) = (config.clone(), Span::current());
-    let answer = tokio::task::spawn_blocking(move || span.in_scope(|| answer(&worker, &text))).await?;
+    let mut answering = tokio::task::spawn_blocking(move || span.in_scope(|| answer(&worker, &text)));
+    // A typing notice lasts 4 seconds (matrix-sdk's TYPING_NOTICE_TIMEOUT), so
+    // it's sent again until Claude answers: the owner sees the bot typing the
+    // whole time. A notice that doesn't go through only costs the indicator.
+    let mut typing = tokio::time::interval(Duration::from_secs(2));
+    let answer = loop {
+        tokio::select! {
+            answer = &mut answering => break answer?,
+            _ = typing.tick() => {
+                if let Err(e) = room.typing_notice(true).await {
+                    warn!(error = %e, "Couldn't show the bot as typing.");
+                }
+            }
+        }
+    };
     room.typing_notice(false).await?;
     let seconds = started.elapsed().as_secs();
     let answer = match answer {
@@ -545,7 +558,10 @@ fn prompt(conversation: &Conversation, message: &str) -> String {
                 ));
             }
         }
-        None => prompt.push_str("\nNo digest has been posted since the relay started.\n"),
+        None => prompt.push_str(
+            "\nIt isn't about a digest: there's none in this conversation. Answer what it says, \
+             and only look into the books or the server if it asks you to.\n",
+        ),
     }
     prompt
 }
