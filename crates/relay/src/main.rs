@@ -559,8 +559,8 @@ fn prompt(conversation: &Conversation, message: &str) -> String {
             }
         }
         None => prompt.push_str(
-            "\nIt isn't about a digest: there's none in this conversation. Answer what it says, \
-             and only look into the books or the server if it asks you to.\n",
+            "\nThere's no digest in this conversation. Answer what the message says: a greeting \
+             needs no looking into, a question about the books or the server does.\n",
         ),
     }
     prompt
@@ -576,6 +576,10 @@ const SITUATION: &str = "You are answering a message from the owner of the books
     the server's permissions don't let you run, you can't find out; say so in a line, and that it \
     would take someone logged in to the server. The daily run fetches, builds and pushes the books \
     every morning on its own timer, and the relay posts its digest to this chat when it's done. \
+    To see how they're doing: `systemctl --user status`, `systemctl --user list-timers` and \
+    `journalctl --user -u`, each followed by one of konter-relay, konter-daily.timer or \
+    konter-daily, and any options after that. Run each as a command of its own, without `;`, `&&` \
+    or pipes: nothing else is allowed. \
     Answer briefly, for a phone.";
 
 /// Claude's answer to a message, in the clone, continuing the conversation.
