@@ -566,13 +566,25 @@ fn prompt(conversation: &Conversation, message: &str) -> String {
     prompt
 }
 
+/// Where Claude is and who it's talking to. It goes in the system prompt of
+/// every call, resumed ones too, since nothing in the clone says it on its own
+/// as plainly: without it, Claude takes the owner to be at the terminal.
+const SITUATION: &str = "You are answering a message from the owner of the books, sent over Matrix \
+    and passed to you by konter-relay (docs/server.md). Your answer is posted back to the same chat. \
+    The owner is not at this machine: they read on their phone, can't see your tool calls, and can't \
+    approve anything. So never tell them to run a command, as if they were at the terminal. Anything \
+    the server's permissions don't let you run, you can't find out; say so in a line, and that it \
+    would take someone logged in to the server. The daily run fetches, builds and pushes the books \
+    every morning on its own timer, and the relay posts its digest to this chat when it's done. \
+    Answer briefly, for a phone.";
+
 /// Claude's answer to a message, in the clone, continuing the conversation.
 fn answer(config: &Config, message: &str) -> Result<String, Unanswered> {
     let _lock = lock(config)?;
     let mut conversation = Conversation::load(config)?;
     info!(resumed = conversation.session.is_some(), "Asking Claude.");
     let mut command = Command::new(&config.claude);
-    command.args(["-p", "--output-format", "json"]);
+    command.args(["-p", "--output-format", "json", "--append-system-prompt", SITUATION]);
     if let Some(session) = &conversation.session {
         command.args(["--resume", session]);
     }
