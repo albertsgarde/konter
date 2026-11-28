@@ -21,7 +21,8 @@
       "Bash(jj -R books st)",
       "Bash(jj -R books diff:*)",
       "Bash(jj -R books log:*)",
-      "Bash(jj -R books show:*)"
+      "Bash(jj -R books show:*)",
+      "WebSearch"
     ],
     "deny": [
       "Edit(books/data/**)",
@@ -29,7 +30,8 @@
       "Edit(books/store/**)",
       "Bash(git push:*)",
       "Bash(jj git push:*)",
-      "Bash(jj -R books git push:*)"
+      "Bash(jj -R books git push:*)",
+      "WebFetch"
     ]
   },
   "hooks": {
