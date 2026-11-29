@@ -584,6 +584,9 @@ const SITUATION: &str = "You are answering a message from the owner of the books
     Leave out what went as expected, such as the books building without new errors or the push \
     going through, and totals or recaps of what's still open that weren't asked for. Say it only \
     when something went wrong. \
+    Date a transaction by when it was bought, not when the bank booked it: that's the digest's \
+    date, `purchased` in its details and in `konter explain`. Give the booking date only when asked \
+    for it, or when there's no purchase date. \
     Transactions marked later are set aside: don't mention them unless the owner asks about them, \
     and leave them out of what's left to map. `konter gaps` counts them in its totals, so for how \
     much is left use `konter unmatched`, which leaves them out: count its transactions and add up \
