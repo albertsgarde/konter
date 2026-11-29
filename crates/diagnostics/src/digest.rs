@@ -20,7 +20,7 @@ use konter_engine::pipeline::Build;
 use konter_engine::rules::Trip;
 
 pub struct Item<'a> {
-    /// From 1, oldest first.
+    /// From 1, oldest purchase first.
     pub number: usize,
     pub tx: &'a BankTransaction,
     /// The declared trip it was bought during, if any.
@@ -39,10 +39,17 @@ fn day(t: &BankTransaction) -> Date {
     t.transaction_date.unwrap_or(t.booked)
 }
 
+/// Oldest purchase first; bought on the same day, in booking order.
+fn by_purchase(txs: &mut [&BankTransaction]) {
+    txs.sort_by(|a, b| {
+        (day(a), a.booked, &a.source, a.order_hint, &a.id).cmp(&(day(b), b.booked, &b.source, b.order_hint, &b.id))
+    });
+}
+
 pub fn digest(build: &Build) -> Digest<'_> {
     let mut txs: Vec<&BankTransaction> =
         build.loaded.transactions().filter(|t| build.generated.outcomes[&t.id].status == Status::Unmatched).collect();
-    txs.sort_by(|a, b| (a.booked, &a.source, a.order_hint, &a.id).cmp(&(b.booked, &b.source, b.order_hint, &b.id)));
+    by_purchase(&mut txs);
     let items = txs
         .into_iter()
         .enumerate()
@@ -75,14 +82,14 @@ impl Digest<'_> {
             let _ = writeln!(out, "{n} new {} to map:", if n == 1 { "transaction" } else { "transactions" });
             for item in &self.items {
                 let t = item.tx;
-                let mut first = format!("{}. {}  {} {}", item.number, t.booked, fmt_num(t.amount), t.currency);
+                let mut first = format!("{}. {}  {} {}", item.number, day(t), fmt_num(t.amount), t.currency);
                 if let (Some(amount), Some(currency)) = (t.original_amount, &t.original_currency) {
                     let _ = write!(first, " ({} {currency})", fmt_num(amount));
                 }
                 let _ = writeln!(out, "{first}  {}", tidy(name_instead(t).unwrap_or(&t.description)));
                 let mut more = vec![t.source.clone()];
                 if day(t) != t.booked {
-                    more.push(format!("bought {}", day(t)));
+                    more.push(format!("booked {}", t.booked));
                 }
                 if let Some(trip) = item.trip {
                     more.push(format!("during the {} trip", trip.name));
@@ -154,5 +161,63 @@ impl Digest<'_> {
             "transactions": items,
             "findings": findings,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use jiff::civil::date;
+    use rust_decimal::Decimal;
+
+    fn tx(booked: Date, bought: Option<Date>) -> BankTransaction {
+        BankTransaction {
+            id: String::new(),
+            source: "test:a".into(),
+            booked,
+            time: None,
+            value_date: None,
+            transaction_date: bought,
+            amount: Decimal::from(-50),
+            currency: "DKK".into(),
+            original_amount: None,
+            original_currency: None,
+            description: "Coffee".into(),
+            counterparty: None,
+            counterparty_name: None,
+            balance_after: None,
+            bank_ref: None,
+            origins: Vec::new(),
+            order_hint: 0,
+            unsettled: None,
+        }
+    }
+
+    #[test]
+    fn the_oldest_purchase_comes_first_whenever_it_was_booked() {
+        let booked_first = tx(date(2026, 1, 12), Some(date(2026, 1, 11)));
+        let bought_first = tx(date(2026, 1, 13), Some(date(2026, 1, 9)));
+        let unknown = tx(date(2026, 1, 10), None);
+        let mut txs = vec![&booked_first, &bought_first, &unknown];
+        by_purchase(&mut txs);
+        let days: Vec<Date> = txs.iter().map(|t| t.booked).collect();
+        assert_eq!(days, [date(2026, 1, 13), date(2026, 1, 10), date(2026, 1, 12)]);
+    }
+
+    #[test]
+    fn a_transaction_is_dated_by_its_purchase_with_the_booking_after() {
+        let late = tx(date(2026, 1, 12), Some(date(2026, 1, 10)));
+        let same = tx(date(2026, 1, 13), Some(date(2026, 1, 13)));
+        let digest = Digest {
+            as_of: date(2026, 1, 15),
+            items: vec![Item { number: 1, tx: &late, trip: None }, Item { number: 2, tx: &same, trip: None }],
+            findings: Vec::new(),
+        };
+        assert_eq!(
+            digest.text(),
+            "2 new transactions to map:\n\
+             1. 2026-01-10  -50.00 DKK  Coffee\n   test:a · booked 2026-01-12\n\
+             2. 2026-01-13  -50.00 DKK  Coffee\n   test:a\n"
+        );
     }
 }
