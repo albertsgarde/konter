@@ -69,6 +69,12 @@ impl SourceData {
         self.txs.last().map(|t| t.booked)
     }
 
+    /// The latest day something in the data happened: the purchase date where
+    /// the bank gives one, which can be days before the booking.
+    pub fn last_bought(&self) -> Option<Date> {
+        self.txs.iter().map(|t| t.transaction_date.unwrap_or(t.booked)).max()
+    }
+
     /// The last date the data is known to be complete for: the latest export
     /// or fetch date, or else the last transaction.
     pub fn covered_until(&self) -> Option<Date> {

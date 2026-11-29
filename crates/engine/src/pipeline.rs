@@ -55,7 +55,10 @@ pub fn assemble(
     rules.follow(&|id| loaded.id_of(id).to_owned(), &mut findings);
     for (name, source) in &config.sources {
         let data = loaded.sources.get(name);
-        if let Some(last) = data.and_then(|d| d.last())
+        // Banks book some purchases ahead, Nordea a weekend's on the Monday, so
+        // a build as of today can have bookings dated after it. Only something
+        // that happened after `as_of` means the books are built too early.
+        if let Some(last) = data.and_then(|d| d.last_bought())
             && last > as_of
         {
             findings.warn("as-of", format!("{name} has data after --as-of {as_of} (until {last})"));

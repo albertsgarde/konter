@@ -105,6 +105,7 @@ A posting with both `amount` and `balance` asserts the balance. Hand-written tra
 - **The table keeps the text a transaction was first read with.** A change to how a parser derives descriptions reaches only rows read after it, and copies of rows already read then disagree with the table. That's why showing the merchant name instead of a bare reference number is done only in the output (§7), never on the transaction.
 - **Opening balances** are derived from the first running balance (or a snapshot) and booked at `books.start` (or the source's `start`) against `equity:opening-balances`. Moving `start` re-derives them.
 - **Freshness warnings:**
+  - Data after `--as-of`: something bought after the date the books are built as of. A booking dated after it isn't enough, since banks book some purchases ahead (Nordea books a weekend's card payments on the Monday, and gives that date the day they're made).
   - Fetched data older than 35 days, or exported data older than 90.
   - A year before the bank's history window passes the last download: the books can go a year without being looked at, and history lost from Nordea can't be fetched again.
   - Likewise a year before it passes history that was never downloaded: from a source's start to where its data begins (when that's more than a week and the opening balance isn't zero), or all of it for a source without data, imported or not. The way out, besides downloading, is a later `start`. A beginning the bank has already forgotten is left to the opening balance remark.

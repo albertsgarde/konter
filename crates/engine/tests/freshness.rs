@@ -4,9 +4,11 @@
 
 mod common;
 
-use common::{NORDEA, build, config, nordea_csv, nordea_rel};
+use common::{NORDEA, build, config, load, nordea_csv, nordea_rel};
 use jiff::civil::{Date, date};
-use konter_engine::findings::Severity;
+use konter_engine::findings::{Findings, Severity};
+use konter_engine::manual::Manual;
+use konter_engine::pipeline;
 use konter_engine::rules::Rules;
 
 /// The warnings about `category` when `bank:a` in `sources` has one export,
@@ -35,6 +37,37 @@ fn data_after_as_of_is_warned_about() {
     assert_eq!(warnings(NORDEA, &ONE, date(2026, 1, 20), "as-of"), [""; 0]);
     assert_eq!(
         warnings(NORDEA, &ONE, date(2026, 1, 19), "as-of"),
+        ["bank:a has data after --as-of 2026-01-19 (until 2026-01-20)"]
+    );
+}
+
+/// A purchase the bank books on a later day, as Nordea does with one made at
+/// the weekend, isn't data after `--as-of` unless it was bought after it. The
+/// latest purchase counts, whichever row was booked last.
+#[test]
+fn a_purchase_booked_after_as_of_counts_by_when_it_was_bought() {
+    let config = config(NORDEA);
+    let rel = nordea_rel("2026-01-31 10.00.00");
+    // Newest first: booked on the 20th and the 19th.
+    let csv = nordea_csv(&[("2026/01/20", "-50,00", "Shop", "900,00"), ("2026/01/19", "-50,00", "Shop", "950,00")]);
+    let as_of = |bought: [Date; 2]| {
+        let rules = Rules::load_str("", "config/rules.toml", &config).expect("no rules load");
+        let mut findings = Findings::default();
+        let mut loaded = load(&config, &[("bank:a", rel.as_str(), &csv)], &mut findings);
+        let source = loaded.sources.get_mut("bank:a").expect("bank:a is loaded");
+        for (tx, day) in source.txs.iter_mut().zip(bought) {
+            tx.transaction_date = Some(day);
+        }
+        let manual = Manual::parse("accounts = []", "").expect("no transactions parse");
+        let build =
+            pipeline::assemble(&config, rules, loaded, &manual, date(2026, 1, 19), findings).expect("the books build");
+        let found = build.findings.diags.iter().filter(|d| d.category == "as-of");
+        found.map(|d| d.message.clone()).collect::<Vec<_>>()
+    };
+    // In booking order: the one booked on the 19th, then the 20th.
+    assert_eq!(as_of([date(2026, 1, 17), date(2026, 1, 19)]), [""; 0]);
+    assert_eq!(
+        as_of([date(2026, 1, 20), date(2026, 1, 18)]),
         ["bank:a has data after --as-of 2026-01-19 (until 2026-01-20)"]
     );
 }
