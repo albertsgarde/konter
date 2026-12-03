@@ -1,8 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Edit(books/config/rules/**)",
-      "Edit(books/config/accounts.toml)",
+      "Edit(/books/config/rules/**)",
+      "Edit(/books/config/accounts.toml)",
       "Bash(just pinned more auto-start)",
       "Bash(just pinned more auto-push:*)",
       "Bash(just pinned more konter:*)",
@@ -25,9 +25,9 @@
       "WebSearch"
     ],
     "deny": [
-      "Edit(books/data/**)",
-      "Edit(books/ledger/**)",
-      "Edit(books/store/**)",
+      "Edit(/books/data/**)",
+      "Edit(/books/ledger/**)",
+      "Edit(/books/store/**)",
       "Bash(git push:*)",
       "Bash(jj git push:*)",
       "Bash(jj -R books git push:*)",
